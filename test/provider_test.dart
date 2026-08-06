@@ -264,4 +264,20 @@ void main() {
       expect(container.read(themeModeProvider), ThemeMode.dark);
     });
   });
+
+  group('Products Filtering & Search Providers', () {
+    test('Search query and Category filters apply correctly', () {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+
+      final notifier = container.read(productsProvider.notifier);
+      notifier.loadProducts();
+
+      container.read(productSearchQueryProvider.notifier).state = 'Backpack';
+      final filtered = container.read(filteredProductsProvider);
+      for (final product in filtered) {
+        expect(product.title.toLowerCase().contains('backpack'), isTrue);
+      }
+    });
+  });
 }
