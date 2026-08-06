@@ -1,15 +1,16 @@
 import 'package:flutter/material.dart';
 
+import 'package:fakeshop/features/products/data/models/product_model.dart';
 import 'package:fakeshop/widgets/empty_state_widget.dart';
 import 'package:fakeshop/widgets/loading_skeleton_widget.dart';
 import './product_card_widget.dart';
 
 class ProductGridWidget extends StatelessWidget {
-  final List<Map<String, dynamic>> products;
+  final List<ProductModel> products;
   final bool isLoading;
   final bool isTablet;
-  final ValueChanged<Map<String, dynamic>> onProductTap;
-  final ValueChanged<Map<String, dynamic>> onAddToCart;
+  final ValueChanged<ProductModel> onProductTap;
+  final ValueChanged<ProductModel> onAddToCart;
 
   const ProductGridWidget({
     super.key,
@@ -37,7 +38,7 @@ class ProductGridWidget extends StatelessWidget {
           childAspectRatio: 0.68,
         ),
         itemCount: 8,
-        itemBuilder: (_, __) => const ProductCardSkeleton(),
+        itemBuilder: (_, _) => const ProductCardSkeleton(),
       );
     }
 
@@ -74,7 +75,7 @@ class ProductGridWidget extends StatelessWidget {
 
 class _AnimatedProductCard extends StatefulWidget {
   final int index;
-  final Map<String, dynamic> product;
+  final ProductModel product;
   final VoidCallback onTap;
   final VoidCallback onAddToCart;
 

@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:fakeshop/core/app_export.dart';
+import 'package:fakeshop/features/products/data/models/product_model.dart';
+import 'package:fakeshop/features/products/presentation/providers/wishlist_provider.dart';
 
 // ProductCard — anatomy locked from reference image:
 // rounded rect card, product image right-aligned ~50%, name top-left 2 lines,
 // color dots row, rating + price bottom-left, green circle add button bottom-right
-class ProductCardWidget extends StatefulWidget {
-  final Map<String, dynamic> product;
+class ProductCardWidget extends ConsumerStatefulWidget {
+  final ProductModel product;
   final VoidCallback onTap;
   final VoidCallback onAddToCart;
 
@@ -18,10 +21,10 @@ class ProductCardWidget extends StatefulWidget {
   });
 
   @override
-  State<ProductCardWidget> createState() => _ProductCardWidgetState();
+  ConsumerState<ProductCardWidget> createState() => _ProductCardWidgetState();
 }
 
-class _ProductCardWidgetState extends State<ProductCardWidget>
+class _ProductCardWidgetState extends ConsumerState<ProductCardWidget>
     with SingleTickerProviderStateMixin {
   late AnimationController _scaleController;
   late Animation<double> _scaleAnim;
@@ -46,7 +49,7 @@ class _ProductCardWidgetState extends State<ProductCardWidget>
 
   // Derive color dots from category
   List<Color> _getColorDots() {
-    final category = widget.product['category'] as String? ?? '';
+    final category = widget.product.category;
     if (category.contains("men's")) {
       return [const Color(0xFF8D8D8D), const Color(0xFF4A4A4A)];
     } else if (category.contains("women's")) {
@@ -66,12 +69,13 @@ class _ProductCardWidgetState extends State<ProductCardWidget>
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final product = widget.product;
-    final title = product['title'] as String? ?? '';
-    final price = (product['price'] as num?)?.toDouble() ?? 0.0;
-    final imageUrl = product['image'] as String? ?? '';
-    final semanticLabel = product['semanticLabel'] as String? ?? title;
-    final rating = (product['rating'] as Map?)?['rate'] as num? ?? 0.0;
+    final title = product.title;
+    final price = product.price;
+    final imageUrl = product.image;
+    final semanticLabel = title;
+    final rating = product.rating?.rate ?? 0.0;
     final colorDots = _getColorDots();
+    final isWishlisted = ref.watch(isWishlistedProvider(product.id));
 
     return GestureDetector(
       onTapDown: (_) => _scaleController.forward(),
@@ -109,13 +113,47 @@ class _ProductCardWidgetState extends State<ProductCardWidget>
                     children: [
                       Container(color: const Color(0xFFF8F8F8)),
                       Hero(
-                        tag: 'product-image-${product['id']}',
+                        tag: 'product-image-${product.id}',
                         child: CustomImageWidget(
                           imageUrl: imageUrl,
                           width: double.infinity,
                           height: double.infinity,
                           fit: BoxFit.contain,
                           semanticLabel: semanticLabel,
+                        ),
+                      ),
+                      Positioned(
+                        top: 8,
+                        right: 8,
+                        child: GestureDetector(
+                          onTap: () {
+                            ref
+                                .read(wishlistProvider.notifier)
+                                .toggleWishlist(product);
+                          },
+                          child: Container(
+                            width: 28,
+                            height: 28,
+                            decoration: BoxDecoration(
+                              color: Colors.white.withAlpha(220),
+                              shape: BoxShape.circle,
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withAlpha(20),
+                                  blurRadius: 4,
+                                ),
+                              ],
+                            ),
+                            child: Icon(
+                              isWishlisted
+                                  ? Icons.favorite_rounded
+                                  : Icons.favorite_border_rounded,
+                              color: isWishlisted
+                                  ? AppTheme.error
+                                  : AppTheme.textMuted,
+                              size: 16,
+                            ),
+                          ),
                         ),
                       ),
                     ],

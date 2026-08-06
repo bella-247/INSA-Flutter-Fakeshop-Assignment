@@ -2,7 +2,9 @@
 // Scaffold.backgroundColor = AppTheme.backgroundLight — ALL screens
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class AppTheme {
   // Brand colors
@@ -230,3 +232,43 @@ class AppTheme {
     ),
   );
 }
+
+class ThemeModeNotifier extends StateNotifier<ThemeMode> {
+  static const String _key = 'is_dark_mode';
+
+  ThemeModeNotifier() : super(ThemeMode.light) {
+    _loadThemeMode();
+  }
+
+  Future<void> _loadThemeMode() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final isDark = prefs.getBool(_key) ?? false;
+      if (mounted) {
+        state = isDark ? ThemeMode.dark : ThemeMode.light;
+      }
+    } catch (_) {}
+  }
+
+  Future<void> toggleTheme() async {
+    final nextMode = state == ThemeMode.light ? ThemeMode.dark : ThemeMode.light;
+    state = nextMode;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(_key, nextMode == ThemeMode.dark);
+    } catch (_) {}
+  }
+
+  Future<void> setThemeMode(ThemeMode mode) async {
+    state = mode;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(_key, mode == ThemeMode.dark);
+    } catch (_) {}
+  }
+}
+
+final themeModeProvider =
+    StateNotifierProvider<ThemeModeNotifier, ThemeMode>((ref) {
+  return ThemeModeNotifier();
+});

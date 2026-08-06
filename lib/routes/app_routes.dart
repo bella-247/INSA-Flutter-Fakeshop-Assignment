@@ -5,6 +5,7 @@ import 'package:fakeshop/features/auth/presentation/login_screen/login_screen.da
 import 'package:fakeshop/features/carts/presentation/cart_screen/cart_screen.dart';
 import 'package:fakeshop/features/carts/presentation/checkout_screen/checkout_screen.dart';
 import 'package:fakeshop/features/carts/presentation/order_history_screen/order_history_screen.dart';
+import 'package:fakeshop/features/products/data/models/product_model.dart';
 import 'package:fakeshop/features/products/presentation/product_detail_screen/product_detail_screen.dart';
 import 'package:fakeshop/features/products/presentation/products_listing_screen/products_listing_screen.dart';
 import 'package:fakeshop/features/products/presentation/search_screen/search_screen.dart';
@@ -17,6 +18,9 @@ class AppRoutes {
   static const String loginScreen = '/login-screen';
   static const String productsListingScreen = '/products-listing-screen';
   static const String productDetailScreen = '/product-detail-screen';
+  static const String searchScreen = '/search-screen';
+  static const String wishlistScreen = '/wishlist-screen';
+  static const String cartScreen = '/cart-screen';
   static const String orderHistoryScreen = '/order-history-screen';
   static const String checkoutScreen = '/checkout-screen';
   static const String profileScreen = '/profile-screen';
@@ -150,10 +154,9 @@ final GoRouter appRouter = GoRouter(
                 GoRoute(
                   path: 'detail',
                   pageBuilder: (context, state) {
-                    final product = state.extra as Map<String, dynamic>?;
                     return CustomTransitionPage(
                       key: state.pageKey,
-                      child: ProductDetailScreen(productData: product),
+                      child: ProductDetailScreen(productData: state.extra),
                       transitionsBuilder: (context, animation, _, child) {
                         final slide =
                             Tween<Offset>(
@@ -184,11 +187,23 @@ final GoRouter appRouter = GoRouter(
         StatefulShellBranch(
           routes: [
             GoRoute(
-              path: '/search-screen',
+              path: AppRoutes.searchScreen,
               pageBuilder: (context, state) {
-                final extra = state.extra as Map<String, dynamic>?;
-                final products =
-                    extra?['products'] as List<Map<String, dynamic>>? ?? [];
+                List<ProductModel> products = [];
+                if (state.extra is Map<String, dynamic>) {
+                  final raw = (state.extra as Map<String, dynamic>)['products'];
+                  if (raw is List<ProductModel>) {
+                    products = raw;
+                  } else if (raw is List) {
+                    products = raw
+                        .map((e) => e is ProductModel
+                            ? e
+                            : ProductModel.fromJson(e as Map<String, dynamic>))
+                        .toList();
+                  }
+                } else if (state.extra is List<ProductModel>) {
+                  products = state.extra as List<ProductModel>;
+                }
                 return CustomTransitionPage(
                   key: state.pageKey,
                   child: SearchScreen(allProducts: products),
@@ -209,7 +224,7 @@ final GoRouter appRouter = GoRouter(
         StatefulShellBranch(
           routes: [
             GoRoute(
-              path: '/wishlist-screen',
+              path: AppRoutes.wishlistScreen,
               pageBuilder: (context, state) => CustomTransitionPage(
                 key: state.pageKey,
                 child: const WishlistScreen(),
@@ -229,7 +244,7 @@ final GoRouter appRouter = GoRouter(
         StatefulShellBranch(
           routes: [
             GoRoute(
-              path: '/cart-screen',
+              path: AppRoutes.cartScreen,
               pageBuilder: (context, state) => CustomTransitionPage(
                 key: state.pageKey,
                 child: const CartScreen(),
@@ -251,10 +266,9 @@ final GoRouter appRouter = GoRouter(
     GoRoute(
       path: AppRoutes.productDetailScreen,
       pageBuilder: (context, state) {
-        final product = state.extra as Map<String, dynamic>?;
         return CustomTransitionPage(
           key: state.pageKey,
-          child: ProductDetailScreen(productData: product),
+          child: ProductDetailScreen(productData: state.extra),
           transitionsBuilder: (context, animation, _, child) {
             final slide =
                 Tween<Offset>(

@@ -86,10 +86,11 @@ lib/
 ## Tech Stack and Dependencies
 
 - **Framework**: [Flutter](https://flutter.dev/) (SDK ^3.9.0)
+- **State Management**: [`flutter_riverpod`](https://pub.dev/packages/flutter_riverpod) - Reactive, compile-safe state management across the application
 - **Routing**: [`go_router`](https://pub.dev/packages/go_router) - Declarative routing with `StatefulShellRoute` tab management
 - **Networking**: [`dio`](https://pub.dev/packages/dio) - HTTP client for REST API communication
 - **Responsive Layout**: [`sizer`](https://pub.dev/packages/sizer) - Responsive UI scaling across screen dimensions
-- **Local Storage**: [`shared_preferences`](https://pub.dev/packages/shared_preferences) - Persistent caching for auth tokens, cart items, and wishlist
+- **Local Storage**: [`shared_preferences`](https://pub.dev/packages/shared_preferences) - Persistent caching for auth tokens, cart items, theme mode, and wishlist
 - **Typography and Icons**: [`google_fonts`](https://pub.dev/packages/google_fonts), [`flutter_svg`](https://pub.dev/packages/flutter_svg)
 - **Image Caching**: [`cached_network_image`](https://pub.dev/packages/cached_network_image)
 

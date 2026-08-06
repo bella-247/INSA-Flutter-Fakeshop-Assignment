@@ -1,9 +1,11 @@
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:fakeshop/features/carts/presentation/providers/cart_provider.dart';
+import 'package:fakeshop/features/products/data/models/product_model.dart';
+import 'package:fakeshop/features/products/presentation/providers/wishlist_provider.dart';
+import 'package:fakeshop/routes/app_routes.dart';
 import 'package:fakeshop/theme/app_theme.dart';
 import './widgets/action_row_widget.dart';
 import './widgets/bottom_summary_bar_widget.dart';
@@ -12,26 +14,31 @@ import './widgets/detail_app_bar_widget.dart';
 import './widgets/product_hero_image_widget.dart';
 import './widgets/size_selector_widget.dart';
 
-// TODO: Replace with Riverpod/Bloc for production state management
-
-class ProductDetailScreen extends StatefulWidget {
-  final Map<String, dynamic>? productData;
+class ProductDetailScreen extends ConsumerStatefulWidget {
+  final dynamic productData;
   const ProductDetailScreen({super.key, this.productData});
 
+  ProductModel? get product {
+    if (productData is ProductModel) return productData as ProductModel;
+    if (productData is Map<String, dynamic>) {
+      return ProductModel.fromJson(productData as Map<String, dynamic>);
+    }
+    return null;
+  }
+
   @override
-  State<ProductDetailScreen> createState() => _ProductDetailScreenState();
+  ConsumerState<ProductDetailScreen> createState() =>
+      _ProductDetailScreenState();
 }
 
-class _ProductDetailScreenState extends State<ProductDetailScreen> {
+class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
   int _selectedColorIndex = 0;
   int _selectedSizeIndex = 2; // default EU 44
   int _quantity = 1;
-  bool _isWishlisted = false;
-  List<Map<String, dynamic>> _cartItems = [];
 
   // Derive color options from product category
   List<Color> get _colorOptions {
-    final category = widget.productData?['category'] as String? ?? '';
+    final category = widget.product?.category ?? '';
     if (category.contains("women's")) {
       return [
         AppTheme.primary,
@@ -56,47 +63,16 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
 
   static const _euSizes = [42, 43, 44, 45, 46];
 
-  @override
-  void initState() {
-    super.initState();
-    _loadCart();
-  }
-
-  Future<void> _loadCart() async {
-    final prefs = await SharedPreferences.getInstance();
-    final cartJson = prefs.getString('cart_items');
-    if (cartJson != null) {
-      final List<dynamic> decoded = json.decode(cartJson);
-      setState(() {
-        _cartItems = decoded.map((e) => Map<String, dynamic>.from(e)).toList();
-      });
-    }
-  }
-
-  Future<void> _saveCart() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('cart_items', json.encode(_cartItems));
-  }
-
   void _addToCart() {
-    if (widget.productData == null) return;
-    // TODO: Replace with Riverpod/Bloc CartNotifier
-    final product = widget.productData!;
-    final existing = _cartItems.indexWhere((c) => c['id'] == product['id']);
-    if (existing >= 0) {
-      setState(() {
-        _cartItems[existing]['quantity'] =
-            (_cartItems[existing]['quantity'] as int) + _quantity;
-      });
-    } else {
-      setState(() {
-        _cartItems.add({...product, 'quantity': _quantity});
-      });
-    }
-    _saveCart();
+    final product = widget.product;
+    if (product == null) return;
+    ref
+        .read(cartProvider.notifier)
+        .addToCart(product, quantity: _quantity);
+
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('$_quantity x ${product['title']} added to cart'),
+        content: Text('$_quantity x ${product.title} added to cart'),
         backgroundColor: AppTheme.primary,
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -105,25 +81,23 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     );
   }
 
-  int get _cartCount =>
-      _cartItems.fold(0, (sum, item) => sum + (item['quantity'] as int));
-
   double get _totalPrice {
-    final price = (widget.productData?['price'] as num?)?.toDouble() ?? 0.0;
+    final price = widget.product?.price ?? 0.0;
     return price * _quantity;
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final product = widget.productData ?? {};
-    final title = product['title'] as String? ?? 'Product Details';
-    final imageUrl = product['image'] as String? ?? '';
-    final semanticLabel = product['semanticLabel'] as String? ?? title;
-    final rating = (product['rating'] as Map?)?['rate'] as num? ?? 0.0;
-    final description = product['description'] as String? ?? '';
-    final category = product['category'] as String? ?? '';
-    final productId = product['id']?.toString() ?? '0';
+    final product = widget.product;
+    final title = product?.title ?? 'Product Details';
+    final imageUrl = product?.image ?? '';
+    final semanticLabel = title;
+    final rating = product?.rating?.rate ?? 0.0;
+    final description = product?.description ?? '';
+    final category = product?.category ?? '';
+    final productId = product?.id.toString() ?? '0';
+    final cartCount = ref.watch(cartItemCountProvider);
 
     return Scaffold(
       backgroundColor: AppTheme.backgroundLight,
@@ -133,10 +107,10 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             // Custom pill AppBar
             DetailAppBarWidget(
               categoryLabel: _formatCategory(category),
-              cartCount: _cartCount,
+              cartCount: cartCount,
               onMenuTap: () {},
               onBackTap: () => context.pop(),
-              onProfileTap: () {},
+              onProfileTap: () => context.push(AppRoutes.profileScreen),
             ),
 
             // Scrollable content
@@ -242,14 +216,21 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                       padding: const EdgeInsets.symmetric(horizontal: 20),
                       child: ActionRowWidget(
                         quantity: _quantity,
-                        isWishlisted: _isWishlisted,
+                        isWishlisted: product != null
+                            ? ref.watch(isWishlistedProvider(product.id))
+                            : false,
                         onDecrement: _quantity > 1
                             ? () => setState(() => _quantity--)
                             : null,
                         onIncrement: () => setState(() => _quantity++),
                         onAddToCart: _addToCart,
-                        onWishlist: () =>
-                            setState(() => _isWishlisted = !_isWishlisted),
+                        onWishlist: () {
+                          if (product != null) {
+                            ref
+                                .read(wishlistProvider.notifier)
+                                .toggleWishlist(product);
+                          }
+                        },
                       ),
                     ),
 
