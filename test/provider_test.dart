@@ -137,6 +137,21 @@ void main() {
       expect(auth.username, 'mor_2314');
     });
 
+    test('Login with johnd demo credentials sets state', () async {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+
+      final success = await container.read(authProvider.notifier).login(
+            'johnd',
+            r'm38rmF$',
+          );
+
+      expect(success, isTrue);
+      final auth = container.read(authProvider);
+      expect(auth.isAuthenticated, isTrue);
+      expect(auth.username, 'johnd');
+    });
+
     test('Logout clears auth state', () async {
       final container = ProviderContainer();
       addTearDown(container.dispose);

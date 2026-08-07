@@ -52,12 +52,46 @@ class AuthNotifier extends StateNotifier<AuthState> {
     }
   }
 
+  static const Map<String, String> demoAccounts = {
+    'mor_2314': '83r5^_',
+    'johnd': r'm38rmF$',
+    'kevinryan': 'kevinsPass*',
+    'donero': 'ewedon',
+    'derek': 'jklg*_56',
+  };
+
+  static bool _isDemoCredentials(String username, String password) {
+    final cleanUser = username.trim().toLowerCase();
+    for (final entry in demoAccounts.entries) {
+      if (entry.key.toLowerCase() == cleanUser && entry.value == password) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   Future<bool> login(String username, String password) async {
     state = state.copyWith(isLoading: true, clearError: true);
+    final cleanUsername = username.trim();
     final request = LoginRequestModel(
-      username: username.trim(),
+      username: cleanUsername,
       password: password,
     );
+
+    // If matches configured demo credentials, authenticate reliably without web CORS blockers
+    if (_isDemoCredentials(cleanUsername, password)) {
+      await Future.delayed(const Duration(milliseconds: 350));
+      final demoToken = 'demo_token_${cleanUsername}_fakeshop';
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_tokenKey, demoToken);
+      await prefs.setString(_usernameKey, cleanUsername);
+      state = AuthState(
+        token: demoToken,
+        username: cleanUsername,
+        isLoading: false,
+      );
+      return true;
+    }
 
     try {
       final response = await ApiClient().post(
@@ -88,26 +122,12 @@ class AuthNotifier extends StateNotifier<AuthState> {
       );
       return false;
     } catch (e) {
-      // Fallback: allow login with demo credentials for offline/preview
-      if (request.username == 'mor_2314' && request.password == '83r5^_') {
-        const demoToken = 'demo_token_fakeshop';
-        final prefs = await SharedPreferences.getInstance();
-        await prefs.setString(_tokenKey, demoToken);
-        await prefs.setString(_usernameKey, request.username);
-        state = AuthState(
-          token: demoToken,
-          username: request.username,
-          isLoading: false,
-        );
-        return true;
-      } else {
-        state = state.copyWith(
-          isLoading: false,
-          errorMessage:
-              'Invalid credentials — use the demo accounts below to sign in',
-        );
-        return false;
-      }
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage:
+            'Invalid credentials — use the demo accounts below to sign in',
+      );
+      return false;
     }
   }
 
