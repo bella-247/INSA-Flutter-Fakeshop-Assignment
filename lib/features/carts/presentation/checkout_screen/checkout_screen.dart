@@ -6,6 +6,7 @@ import 'package:fakeshop/features/carts/presentation/providers/cart_provider.dar
 import 'package:fakeshop/features/carts/presentation/providers/orders_provider.dart';
 import 'package:fakeshop/routes/app_routes.dart';
 import 'package:fakeshop/theme/app_theme.dart';
+import '../cart_screen/widgets/cart_empty_state_widget.dart';
 import './widgets/checkout_section_header_widget.dart';
 import './widgets/checkout_order_summary_widget.dart';
 import './widgets/checkout_shipping_form_widget.dart';
@@ -26,19 +27,17 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   final _formKey = GlobalKey<FormState>();
 
   // Address fields
-  final _nameController = TextEditingController(text: 'John Doe');
-  final _phoneController = TextEditingController(text: '+1 555 000 1234');
-  final _addressController = TextEditingController(text: '123 Main Street');
-  final _cityController = TextEditingController(text: 'New York');
-  final _zipController = TextEditingController(text: '10001');
+  final _nameController = TextEditingController();
+  final _phoneController = TextEditingController();
+  final _addressController = TextEditingController();
+  final _cityController = TextEditingController();
+  final _zipController = TextEditingController();
 
   // Payment
   int _selectedPayment = 0; // 0=card, 1=paypal, 2=cod
-  final _cardNumberController = TextEditingController(
-    text: '4242 4242 4242 4242',
-  );
-  final _expiryController = TextEditingController(text: '12/26');
-  final _cvvController = TextEditingController(text: '123');
+  final _cardNumberController = TextEditingController();
+  final _expiryController = TextEditingController();
+  final _cvvController = TextEditingController();
 
   bool _isPlacingOrder = false;
   bool _orderPlaced = false;
@@ -48,18 +47,8 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     if (widget.cartItems != null && widget.cartItems!.isNotEmpty) {
       return widget.cartItems!;
     }
-    final currentCart = ref.read(cartProvider);
-    if (currentCart.isNotEmpty) {
-      return currentCart.map((e) => e.toJson()).toList();
-    }
-    return [
-      {
-        'title': 'Fjallraven - Foldsack No. 1 Backpack',
-        'image': 'https://images.unsplash.com/photo-1577302464047-18c9e9f9435e',
-        'price': 109.95,
-        'quantity': 1,
-      },
-    ];
+    final currentCart = ref.watch(cartProvider);
+    return currentCart.map((e) => e.toJson()).toList();
   }
 
   double get _subtotal => _items.fold(
@@ -126,6 +115,32 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
         total: _total,
         onContinue: () => context.go(AppRoutes.productsListingScreen),
         onViewOrders: () => context.go(AppRoutes.orderHistoryScreen),
+      );
+    }
+
+    if (_items.isEmpty) {
+      return Scaffold(
+        backgroundColor: AppTheme.backgroundLight,
+        appBar: AppBar(
+          backgroundColor: AppTheme.backgroundLight,
+          elevation: 0,
+          scrolledUnderElevation: 0,
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
+            color: AppTheme.textPrimary,
+            onPressed: () => context.pop(),
+          ),
+          title: Text(
+            'Checkout',
+            style: theme.textTheme.headlineSmall?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          centerTitle: false,
+        ),
+        body: CartEmptyStateWidget(
+          onShopNow: () => context.go(AppRoutes.productsListingScreen),
+        ),
       );
     }
 

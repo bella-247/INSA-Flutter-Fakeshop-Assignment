@@ -49,6 +49,7 @@ class CheckoutPaymentSectionWidget extends StatelessWidget {
                   _SimpleInput(
                     controller: cardNumberController,
                     label: 'Card Number',
+                    hintText: '0000 0000 0000 0000',
                     icon: Icons.credit_card_outlined,
                     keyboardType: TextInputType.number,
                   ),
@@ -59,6 +60,7 @@ class CheckoutPaymentSectionWidget extends StatelessWidget {
                         child: _SimpleInput(
                           controller: expiryController,
                           label: 'MM/YY',
+                          hintText: 'MM/YY',
                           icon: Icons.date_range_outlined,
                         ),
                       ),
@@ -67,6 +69,7 @@ class CheckoutPaymentSectionWidget extends StatelessWidget {
                         child: _SimpleInput(
                           controller: cvvController,
                           label: 'CVV',
+                          hintText: '123',
                           icon: Icons.lock_outline_rounded,
                           keyboardType: TextInputType.number,
                         ),
@@ -247,12 +250,14 @@ class _PaymentOption extends StatelessWidget {
 class _SimpleInput extends StatelessWidget {
   final TextEditingController controller;
   final String label;
+  final String? hintText;
   final IconData icon;
   final TextInputType? keyboardType;
 
   const _SimpleInput({
     required this.controller,
     required this.label,
+    this.hintText,
     required this.icon,
     this.keyboardType,
   });
@@ -270,6 +275,12 @@ class _SimpleInput extends StatelessWidget {
       ),
       decoration: InputDecoration(
         labelText: label,
+        hintText: hintText,
+        hintStyle: const TextStyle(
+          color: AppTheme.textMuted,
+          fontSize: 13,
+          fontWeight: FontWeight.w400,
+        ),
         prefixIcon: Icon(icon, size: 18, color: AppTheme.textMuted),
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 14,

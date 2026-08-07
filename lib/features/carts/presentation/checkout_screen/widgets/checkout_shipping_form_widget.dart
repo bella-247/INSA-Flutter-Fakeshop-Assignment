@@ -37,6 +37,7 @@ class CheckoutShippingFormWidget extends StatelessWidget {
           _FormField(
             controller: nameController,
             label: 'Full Name',
+            hintText: 'e.g. John Doe',
             icon: Icons.person_outline_rounded,
             validator: (v) => (v?.isEmpty ?? true) ? 'Required' : null,
           ),
@@ -44,6 +45,7 @@ class CheckoutShippingFormWidget extends StatelessWidget {
           _FormField(
             controller: phoneController,
             label: 'Phone Number',
+            hintText: 'e.g. +1 555 000 1234',
             icon: Icons.phone_outlined,
             keyboardType: TextInputType.phone,
             validator: (v) => (v?.isEmpty ?? true) ? 'Required' : null,
@@ -52,6 +54,7 @@ class CheckoutShippingFormWidget extends StatelessWidget {
           _FormField(
             controller: addressController,
             label: 'Street Address',
+            hintText: 'e.g. 123 Main Street',
             icon: Icons.home_outlined,
             validator: (v) => (v?.isEmpty ?? true) ? 'Required' : null,
           ),
@@ -63,6 +66,7 @@ class CheckoutShippingFormWidget extends StatelessWidget {
                 child: _FormField(
                   controller: cityController,
                   label: 'City',
+                  hintText: 'e.g. New York',
                   icon: Icons.location_city_outlined,
                   validator: (v) => (v?.isEmpty ?? true) ? 'Required' : null,
                 ),
@@ -73,6 +77,7 @@ class CheckoutShippingFormWidget extends StatelessWidget {
                 child: _FormField(
                   controller: zipController,
                   label: 'ZIP Code',
+                  hintText: 'e.g. 10001',
                   icon: Icons.pin_drop_outlined,
                   keyboardType: TextInputType.number,
                   validator: (v) => (v?.isEmpty ?? true) ? 'Required' : null,
@@ -89,6 +94,7 @@ class CheckoutShippingFormWidget extends StatelessWidget {
 class _FormField extends StatelessWidget {
   final TextEditingController controller;
   final String label;
+  final String? hintText;
   final IconData icon;
   final TextInputType? keyboardType;
   final String? Function(String?)? validator;
@@ -96,6 +102,7 @@ class _FormField extends StatelessWidget {
   const _FormField({
     required this.controller,
     required this.label,
+    this.hintText,
     required this.icon,
     this.keyboardType,
     this.validator,
@@ -114,6 +121,12 @@ class _FormField extends StatelessWidget {
       ),
       decoration: InputDecoration(
         labelText: label,
+        hintText: hintText,
+        hintStyle: const TextStyle(
+          color: AppTheme.textMuted,
+          fontSize: 13,
+          fontWeight: FontWeight.w400,
+        ),
         prefixIcon: Icon(icon, size: 18, color: AppTheme.textMuted),
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 14,
